@@ -106,6 +106,7 @@ See [TESTING.md](TESTING.md) for comprehensive testing documentation including:
 - **internal/config/entry.go** - Entry type for config (symlinks) management
 - **internal/config/when.go** - Template-based `when` expression evaluation for conditional inclusion
 - **internal/manager/** - Core operations (backup, restore, adopt, list) with platform-aware path selection
+- **internal/workspace/** - Public/private repository composition, owner-aware selection, target reservations, journaled ownership moves and recovery
 - **internal/template/** - Template engine with sprout functions, 3-way merge algorithm
 - **internal/state/** - SQLite state store for template render history
 - **internal/platform/** - OS/distro detection (Linux/Windows), hostname/user detection
@@ -134,6 +135,34 @@ Manager has optional `WithFS(fsys.FS)` and `WithRunner(cmdexec.Runner)` builder 
 - **Dry-run mode**: All operations support `-n` flag for safe preview
 - **Table-driven tests**: Tests use `t.TempDir()` for filesystem isolation
 - **File size targets**: Production files should be <400 LOC (hard max 800). If a file exceeds 400 LOC, consider whether it has multiple responsibilities that should be split.
+
+### Public/private ownership
+
+`private_config_dir` is optional machine-local metadata. Each repository retains
+its own manifest, source root, manager preferences and SQLite state; the merged
+application list is presentation-only. Never save a merged config back to a
+repository. Carry the owner and entry identity through CLI/TUI operations.
+
+User configuration should keep generic settings/helpers/assets public and private
+connections, identities and operational definitions in the private repository.
+Credentials belong in secret storage or protected local inputs, not either Git
+repository. Public-only operation must work without inspecting or cloning private
+storage.
+
+Mixed directories require explicit disjoint `files:` selections. Mixed file
+contents require an application-supported include/override or one private owner.
+Cross-owner exact/subtree target overlaps remain invalid regardless of `when`;
+intentional same-owner composition remains supported. A shared live parent must
+not link wholesale into one source repository: splitting its children may require
+a separately previewed directory conversion that preserves existing siblings.
+
+Ownership moves preserve verified live links, rendered edits and attributable
+history across repository-local stores. A Git merge, registration or ordinary
+restore is not that transaction and must not be described as migrating history.
+Do not use forced rendering to hide missing history or overwrite machine-local
+edits. Revalidate manifests and captured operation identities under mutation locks;
+retain journals on conflicts with external changes. See
+[private-repositories.md](docs/guides/private-repositories.md).
 
 **Copy-template behavior summary:**
 
