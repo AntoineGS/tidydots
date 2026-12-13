@@ -7,7 +7,7 @@ import (
 
 const (
 	customFieldCount = 2
-	urlFieldCount    = 4
+	urlFieldCount    = 6
 )
 
 func (m Model) updateApplicationCustomFields(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {

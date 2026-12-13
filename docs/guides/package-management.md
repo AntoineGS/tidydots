@@ -177,9 +177,13 @@ applications:
         linux:
           url: "https://github.com/user/tool/releases/latest/download/tool-linux-amd64"
           command: "sudo install {file} /usr/local/bin/tool"
+          binary: "tool"
 ```
 
 The `{file}` placeholder is replaced with the path to the downloaded file.
+Set `binary` to the executable installed on that OS so `tidydots status` and
+the TUI can find it on `PATH`. This is a presence check, not a version check.
+Use `custom` only for an install command: it takes precedence over `url`.
 
 ## CLI commands
 

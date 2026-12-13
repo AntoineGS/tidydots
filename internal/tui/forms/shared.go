@@ -374,10 +374,22 @@ func RenderCustomPackageSection(focused, onItem, hasPackage bool, cursor int, ed
 	})
 }
 
+// NewURLBinaryInputs initializes the optional status checks for URL downloads.
+func NewURLBinaryInputs(pkg *config.EntryPackage) (linux, windows textinput.Model) {
+	linux = NewFormInput(tuishared.PlaceholderInstallerBinary, tuishared.CharLimitBinary, tuishared.InputWidthNarrow)
+	windows = NewFormInput(tuishared.PlaceholderInstallerBinary, tuishared.CharLimitBinary, tuishared.InputWidthNarrow)
+	if pkg != nil {
+		linux.SetValue(pkg.URL[tuishared.OSLinux].Binary)
+		windows.SetValue(pkg.URL[tuishared.OSWindows].Binary)
+	}
+	return linux, windows
+}
+
 // RenderURLPackageSection renders the expandable URL download package.
-func RenderURLPackageSection(focused, onItem, hasPackage bool, cursor int, editing bool, linuxURL textinput.Model, linuxCommand CommandInput, windowsURL textinput.Model, windowsCommand CommandInput) string {
-	return renderPackageMethodSection(focused, onItem, hasPackage, cursor, editing, "url:", "[+ Add URL Download Package]", []packageMethodField{
-		{"Linux URL:     ", linuxURL}, {"Linux command: ", linuxCommand}, {"Windows URL:  ", windowsURL}, {"Windows command:", windowsCommand},
+func RenderURLPackageSection(focused, onItem bool, f *ApplicationForm) string {
+	return renderPackageMethodSection(focused, onItem, f.HasURLPackage, f.URLFieldCursor, f.EditingURLField, "url:", "[+ Add URL Download Package]", []packageMethodField{
+		{"Linux URL:       ", f.URLLinuxInput}, {"Linux command:   ", f.URLLinuxCommandInput}, {"Linux binary:    ", f.URLLinuxBinaryInput},
+		{"Windows URL:     ", f.URLWindowsInput}, {"Windows command: ", f.URLWindowsCommandInput}, {"Windows binary:  ", f.URLWindowsBinaryInput},
 	})
 }
 

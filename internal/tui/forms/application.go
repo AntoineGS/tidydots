@@ -87,8 +87,10 @@ type ApplicationForm struct {
 	// URL download package fields
 	URLLinuxInput          textinput.Model
 	URLLinuxCommandInput   CommandInput
+	URLLinuxBinaryInput    textinput.Model
 	URLWindowsInput        textinput.Model
 	URLWindowsCommandInput CommandInput
+	URLWindowsBinaryInput  textinput.Model
 	URLFieldCursor         int
 	EditingURLField        bool
 	HasURLPackage          bool
@@ -225,18 +227,13 @@ func (f *ApplicationForm) GetURLFieldInput() interface {
 	if f == nil {
 		return nil
 	}
-	switch f.URLFieldCursor {
-	case 0:
-		return &f.URLLinuxInput
-	case 1:
-		return &f.URLLinuxCommandInput
-	case 2:
-		return &f.URLWindowsInput
-	case 3:
-		return &f.URLWindowsCommandInput
-	default:
-		return nil
+	if command := f.GetURLCommandFieldInput(); command != nil {
+		return command
 	}
+	if text := f.GetURLTextFieldInput(); text != nil {
+		return text
+	}
+	return nil
 }
 
 // GetURLCommandFieldInput returns the focused URL install command input.
@@ -247,7 +244,7 @@ func (f *ApplicationForm) GetURLCommandFieldInput() *CommandInput {
 	switch f.URLFieldCursor {
 	case 1:
 		return &f.URLLinuxCommandInput
-	case 3:
+	case 4:
 		return &f.URLWindowsCommandInput
 	default:
 		return nil
@@ -263,7 +260,11 @@ func (f *ApplicationForm) GetURLTextFieldInput() *textinput.Model {
 	case 0:
 		return &f.URLLinuxInput
 	case 2:
+		return &f.URLLinuxBinaryInput
+	case 3:
 		return &f.URLWindowsInput
+	case 5:
+		return &f.URLWindowsBinaryInput
 	default:
 		return nil
 	}
@@ -412,15 +413,18 @@ func (f *ApplicationForm) BuildApplication() (name, description, when string, pk
 
 	if f.HasURLPackage {
 		for _, os := range []struct {
-			name, url, command string
+			name, url, command, binary string
 		}{
-			{tuishared.OSLinux, f.URLLinuxInput.Value(), f.URLLinuxCommandInput.Value()},
-			{tuishared.OSWindows, f.URLWindowsInput.Value(), f.URLWindowsCommandInput.Value()},
+			{tuishared.OSLinux, f.URLLinuxInput.Value(), f.URLLinuxCommandInput.Value(), f.URLLinuxBinaryInput.Value()},
+			{tuishared.OSWindows, f.URLWindowsInput.Value(), f.URLWindowsCommandInput.Value(), f.URLWindowsBinaryInput.Value()},
 		} {
-			if strings.TrimSpace(os.url) != "" || strings.TrimSpace(os.command) != "" {
+			if strings.TrimSpace(os.url) != "" || strings.TrimSpace(os.command) != "" || strings.TrimSpace(os.binary) != "" {
 				if strings.TrimSpace(os.url) == "" || strings.TrimSpace(os.command) == "" {
 					return "", "", "", nil, errors.New("URL package requires both URL and command for " + os.name)
 				}
+				spec := pkg.URL[os.name]
+				spec.Binary = strings.TrimSpace(os.binary)
+				pkg.URL[os.name] = spec
 			}
 		}
 	}
@@ -470,6 +474,7 @@ func NewApplicationForm(app config.Application, isEdit bool) *ApplicationForm {
 	installerLinuxInput, installerWindowsInput, installerBinaryInput := NewInstallerTextInputs()
 	customLinuxInput, customWindowsInput := NewCustomTextInputs()
 	urlLinuxInput, urlLinuxCommandInput, urlWindowsInput, urlWindowsCommandInput := NewURLTextInputs()
+	urlLinuxBinary, urlWindowsBinary := NewURLBinaryInputs(app.Package)
 
 	// Load package managers (only string-based managers, skip git and installer)
 	packageManagers := make(map[string]string)
@@ -578,6 +583,8 @@ func NewApplicationForm(app config.Application, isEdit bool) *ApplicationForm {
 		CustomFieldCursor:      -1,
 		HasCustomPackage:       hasCustomPackage,
 		URLLinuxInput:          urlLinuxInput,
+		URLLinuxBinaryInput:    urlLinuxBinary,
+		URLWindowsBinaryInput:  urlWindowsBinary,
 		URLLinuxCommandInput:   urlLinuxCommandInput,
 		URLWindowsInput:        urlWindowsInput,
 		URLWindowsCommandInput: urlWindowsCommandInput,

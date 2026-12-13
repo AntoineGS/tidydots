@@ -92,6 +92,11 @@ func (m *Model) initApplicationFormForRole(appIdx int, selectedRole workspace.Ro
 	installerLinuxInput, installerWindowsInput, installerBinaryInput := newInstallerTextInputs()
 	customLinuxInput, customWindowsInput := forms.NewCustomTextInputs()
 	urlLinuxInput, urlLinuxCommandInput, urlWindowsInput, urlWindowsCommandInput := forms.NewURLTextInputs()
+	var urlPackage *config.EntryPackage
+	if app != nil {
+		urlPackage = app.Package
+	}
+	urlLinuxBinary, urlWindowsBinary := forms.NewURLBinaryInputs(urlPackage)
 
 	depInput := newFormInput(PlaceholderDep, CharLimitDep, InputWidthNarrow)
 
@@ -223,6 +228,8 @@ func (m *Model) initApplicationFormForRole(appIdx int, selectedRole workspace.Ro
 		CustomFieldCursor:      -1,
 		HasCustomPackage:       hasCustomPackage,
 		URLLinuxInput:          urlLinuxInput,
+		URLLinuxBinaryInput:    urlLinuxBinary,
+		URLWindowsBinaryInput:  urlWindowsBinary,
 		URLLinuxCommandInput:   urlLinuxCommandInput,
 		URLWindowsInput:        urlWindowsInput,
 		URLWindowsCommandInput: urlWindowsCommandInput,
@@ -677,6 +684,8 @@ func (m Model) handlePackagesListDelete(gitItemIdx, installerItemIdx int) (tea.M
 		m.applicationForm.HasURLPackage = false
 		m.applicationForm.URLFieldCursor = -1
 		m.applicationForm.URLLinuxInput.SetValue("")
+		m.applicationForm.URLLinuxBinaryInput.SetValue("")
+		m.applicationForm.URLWindowsBinaryInput.SetValue("")
 		m.applicationForm.URLLinuxCommandInput.SetValue("")
 		m.applicationForm.URLWindowsInput.SetValue("")
 		m.applicationForm.URLWindowsCommandInput.SetValue("")
@@ -975,7 +984,7 @@ func (m Model) viewApplicationForm() string {
 		onCustomItem := ft == appFieldPackages && m.applicationForm.PackagesCursor == len(displayPackageManagers)+2
 		b.WriteString(renderCustomPackageSection(ft == appFieldPackages, onCustomItem, m.applicationForm.HasCustomPackage, m.applicationForm.CustomFieldCursor, m.applicationForm.EditingCustomField, m.applicationForm.CustomLinuxInput, m.applicationForm.CustomWindowsInput))
 		onURLItem := ft == appFieldPackages && m.applicationForm.PackagesCursor == len(displayPackageManagers)+3
-		b.WriteString(renderURLPackageSection(ft == appFieldPackages, onURLItem, m.applicationForm.HasURLPackage, m.applicationForm.URLFieldCursor, m.applicationForm.EditingURLField, m.applicationForm.URLLinuxInput, m.applicationForm.URLLinuxCommandInput, m.applicationForm.URLWindowsInput, m.applicationForm.URLWindowsCommandInput))
+		b.WriteString(renderURLPackageSection(ft == appFieldPackages, onURLItem, m.applicationForm))
 	}
 	b.WriteString("\n")
 

@@ -25,7 +25,8 @@ type Config struct {
 // URLInstallSpec defines URL-based installation
 type URLInstallSpec struct {
 	URL     string `yaml:"url"`
-	Command string `yaml:"command"` // Use {file} as placeholder for downloaded file
+	Command string `yaml:"command"`          // Use {file} as placeholder for downloaded file
+	Binary  string `yaml:"binary,omitempty"` // Optional executable for installed status
 }
 
 // Load reads and parses the configuration file from the given path.

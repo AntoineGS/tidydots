@@ -192,6 +192,7 @@ package:
     linux:
       url: "https://github.com/example/tool/releases/latest/download/tool-linux-amd64.tar.gz"
       command: "tar xzf {file} -C ~/.local/bin"
+      binary: "tool"
     windows:
       url: "https://github.com/example/tool/releases/latest/download/tool-windows.zip"
       command: "Expand-Archive -Path {file} -DestinationPath $HOME/.local/bin"
@@ -203,10 +204,12 @@ package:
 |-------|------|----------|-------------|
 | `url` | string | yes | URL to download |
 | `command` | string | yes | Shell command to run after download. Use `{file}` as placeholder for the downloaded file path |
+| `binary` | string | no | Executable to look up in `PATH` for installed status on this OS |
 
 **Behavior:**
 
-- tidydots downloads the file to a temporary directory
+- Status checks the selected OS's `binary` and any planned dependencies. Without `binary`, URL packages report missing. The check never runs the installer or downloads the file.
+- An explicit install still downloads the file to a temporary directory, even if the binary exists.
 - The `{file}` placeholder in `command` is replaced with the path to the downloaded file
 - On Linux, download uses `curl -fsSL`; on Windows, uses `Invoke-WebRequest`
 - The temporary directory is cleaned up after installation

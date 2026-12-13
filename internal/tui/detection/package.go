@@ -39,6 +39,10 @@ func IsPackageInstalled(pkg *config.EntryPackage, plan packages.InstallationPlan
 }
 
 func isPackageMethodInstalled(pkg *config.EntryPackage, method, entryName, osType string) bool {
+	if method == packages.MethodURL {
+		return packages.IsInstallerInstalled(pkg.URL[osType].Binary)
+	}
+
 	// Handle installer packages via binary PATH lookup
 	if method == tuishared.TypeInstaller {
 		if val, ok := pkg.Managers[method]; ok && val.IsInstaller() {
@@ -63,7 +67,7 @@ func isPackageMethodInstalled(pkg *config.EntryPackage, method, entryName, osTyp
 			pkgName = val.PackageName
 		}
 	} else {
-		// For custom/url methods, use the entry name
+		// For custom methods, use the entry name
 		pkgName = entryName
 	}
 

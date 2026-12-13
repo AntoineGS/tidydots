@@ -257,8 +257,8 @@ func TestApplicationForm_BuildApplicationPreservesAllPackageMethods(t *testing.T
 			"windows": "cargo install ripgrep",
 		},
 		URL: map[string]config.URLInstallSpec{
-			"linux":   {URL: "https://example.com/tool.tar.gz", Command: "tar -xf {file}"},
-			"windows": {URL: "https://example.com/tool.zip", Command: "Expand-Archive {file}"},
+			"linux":   {URL: "https://example.com/tool.tar.gz", Command: "tar -xf {file}", Binary: "tool"},
+			"windows": {URL: "https://example.com/tool.zip", Command: "Expand-Archive {file}", Binary: "tool.exe"},
 		},
 	}
 	form := forms.NewApplicationForm(config.Application{Name: "test", Package: want}, true)
