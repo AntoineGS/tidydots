@@ -19,6 +19,7 @@ type Config struct {
 	Hostnames       []string      `yaml:"hostnames,omitempty"`
 	DefaultManager  string        `yaml:"default_manager,omitempty"`
 	ManagerPriority []string      `yaml:"manager_priority,omitempty"`
+	Audit           AuditConfig   `yaml:"audit,omitempty"`
 	Applications    []Application `yaml:"applications,omitempty"`
 }
 

@@ -1,7 +1,10 @@
 package manager
 
 import (
+	"bytes"
 	"io/fs"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/AntoineGS/tidydots/internal/cmdexec"
@@ -216,6 +219,45 @@ func TestRestoreFileCopy_DryRunWritesNothing(t *testing.T) {
 	}
 	if _, err := mem.Lstat("/etc/f"); err == nil {
 		t.Error("target created during dry-run, want no write")
+	}
+}
+
+func TestRestoreFileCopy_SudoDryRun(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, content, want string }{
+		{"equal", "old", "copy already in sync"},
+		{"different", "new", "copying file"},
+		{"read denied", "old", "comparison unavailable"},
+		{"stat denied", "old", "comparison unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			mgr, mem, stub := newSudoManager(t)
+			if err := mem.WriteFile("/src", []byte(tc.content), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if err := mem.WriteFile("/dst", []byte("old"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			switch tc.name {
+			case "read denied":
+				mgr = mgr.WithFS(deniedCopyReadFS{FS: mem, denied: "/dst"})
+			case "stat denied":
+				mgr = mgr.WithFS(deniedCopyLstatFS{FS: mem, denied: "/dst"})
+			}
+			var log bytes.Buffer
+			mgr = mgr.WithLogger(slog.New(slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug})))
+			mgr.DryRun = true
+			if err := mgr.restoreFileCopy(copyEntry(true), "/src", "/dst"); err != nil {
+				t.Fatal(err)
+			}
+			if len(stub.Calls) != 0 || !strings.Contains(log.String(), tc.want) {
+				t.Errorf("want %q without subprocesses, got %s calls=%v", tc.want, log.String(), stub.Calls)
+			}
+			if got, err := mem.ReadFile("/dst"); err != nil || string(got) != "old" {
+				t.Fatalf("dry run changed target: %q, %v", got, err)
+			}
+		})
 	}
 }
 

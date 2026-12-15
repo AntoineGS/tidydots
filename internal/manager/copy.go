@@ -2,7 +2,9 @@ package manager
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"runtime"
 
@@ -67,6 +69,33 @@ func (m *Manager) filesEqual(src, dst string, useSudo bool) (bool, error) {
 	return bytes.Equal(srcData, dstData), nil
 }
 
+// previewLiteralCopy never elevates privileges. A denied stat is not a
+// missing file, and a denied read is not evidence of drift.
+func (m *Manager) previewLiteralCopy(src, dst string) (bool, error) {
+	info, err := m.fs.Lstat(dst)
+	if errors.Is(err, fs.ErrNotExist) {
+		return true, nil
+	}
+	if err == nil {
+		if !info.Mode().IsRegular() {
+			return false, fmt.Errorf("target is not a regular file")
+		}
+		var equal bool
+		equal, err = m.filesEqual(src, dst, false)
+		if err == nil {
+			if equal {
+				m.logger.Debug("copy already in sync", slog.String("path", dst))
+			}
+			return !equal, nil
+		}
+	}
+	if errors.Is(err, fs.ErrPermission) {
+		m.logger.Warn("copy comparison unavailable without sudo", slog.String("target", dst))
+		return false, nil
+	}
+	return false, err
+}
+
 // restoreFileCopy deploys a single file by writing a real copy of srcFile at
 // dstFile, used for entries with method: copy. It replaces any pre-existing
 // symlink at dstFile (migration from a prior symlink-mode deployment) and is
@@ -89,6 +118,14 @@ func (m *Manager) restoreFileCopy(subEntry config.SubEntry, srcFile, dstFile str
 			if err := m.removePath(dstFile, subEntry.Sudo); err != nil {
 				return NewPathError("restore", dstFile, fmt.Errorf("removing existing symlink: %w", err))
 			}
+		}
+	case m.DryRun && subEntry.Sudo:
+		needed, err := m.previewLiteralCopy(srcFile, dstFile)
+		if err != nil {
+			return NewPathError("restore", dstFile, fmt.Errorf("previewing copy: %w", err))
+		}
+		if !needed {
+			return nil
 		}
 	case m.pathExists(dstFile):
 		equal, err := m.filesEqual(srcFile, dstFile, subEntry.Sudo)

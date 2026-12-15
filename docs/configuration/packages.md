@@ -280,6 +280,41 @@ The first available manager wins.
     and URL downloads are fallbacks. Dependency-only manager values participate
     only in the dependency phase, not main-method selection.
 
+## Package audit rules
+
+The optional **top-level** `audit.packages` list records decisions about installed names, separate from `applications`. Rules never install anything.
+
+```yaml
+version: 3
+audit:
+  packages:
+    - name: linux
+      action: baseline
+      when: '{{ eq .Distro "arch" }}'
+      reason: Kernel selected by the ISO profile
+    - name: local-tool
+      action: ignore
+      when: '{{ eq .Hostname "desktop" }}'
+    - name: ripgrep
+      action: defer
+      reason: Check whether bootstrap provides this
+```
+
+`name` and `action` are required. `when` and `reason` are optional. No `when` means all hosts. More than one active rule for a name across either repository stops the audit. Keep sensitive rules in the private repository. Use a client that understands `audit` when editing: older versions may drop this field on save.
+
+[Package audit](../cli/reference.md#tidydots-audit) selects pacman, paru and yay targets and declared prerequisites using the current install plan. It matches exact installed names first, then unique virtual providers. Multiple possible providers produce a warning rather than an arbitrary choice. Matching is name-based, not version solving. The report partitions explicit packages as follows:
+
+| State | Meaning |
+|---|---|
+| `managed` | Matches a selected target; takes precedence over a rule. |
+| `baseline` | Rule `baseline`: supplied by the installer or bootstrap. No baseline is guessed. |
+| `ignored` | Rule `ignore`: intentional exception. |
+| `deferred` | Rule `defer`: still in the review queue. |
+| `dependency` | Required directly or transitively by a managed or baseline package on this host. |
+| `unexplained` | No coverage found. Review before deciding. |
+
+The dependency walk crosses packages installed as dependencies but excludes optional edges. Ignored and deferred packages do not start walks. An unmatched declaration is reported separately. Shell scripts, setup commands and custom installer effects are not inferred. The current graph and locally available managers are **not a simulation of a clean install**; check the baseline and verify on a disposable system.
+
 ## Complete Examples
 
 ### Application with Multiple Manager Types

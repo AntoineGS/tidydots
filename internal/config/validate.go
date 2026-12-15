@@ -187,7 +187,7 @@ func validateGitPackagePaths(appName string, gitPkg *GitPackage) []error {
 
 // ValidateConfig validates the entire config including all applications
 func ValidateConfig(cfg *Config) []error {
-	var errs []error
+	errs := validateAudit(cfg.Audit)
 
 	// Validate version
 	if cfg.Version != 3 {

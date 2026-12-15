@@ -10,6 +10,10 @@ import (
 )
 
 func TestTargetCommandPolicyWiring(t *testing.T) {
+	// Exercise single-repository dispatch regardless of local registration.
+	useIsolatedHome(t)
+	preserveCommandGlobals(t)
+	configDir = t.TempDir()
 	originalFactory := createCommandManager
 	originalInteractive := interactive
 	interactive = false

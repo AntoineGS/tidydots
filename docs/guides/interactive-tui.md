@@ -53,6 +53,14 @@ check the owning application's and entry's `when` conditions. Config restore
 hands the terminal to the operation while it runs, so privileged prompts remain
 visible and the interface does not block on restore work.
 
+## Review installed Arch packages
+
+Run `tidydots audit packages --tui -n` to preview a decision without changing a manifest. This separate review screen uses the local package inventory, not the restore/install selection. For all matches, warnings and unmatched declarations, run `tidydots audit packages --all` first.
+
+Use `/` to search, `a` to toggle all explicit packages, and `↑`/`↓` to move. Select `m` to manage, `b` for baseline, `i` to ignore, `d` to defer or `c` to clear a rule. New paired decisions require `1` (public) or `2` (private). Edit the policy reason with `e`, then confirm with `y` or cancel with `Esc`. Press `q` in the list to quit.
+
+Without `-n`, confirming a decision saves it to the selected owner immediately and refreshes coverage against the same inventory. Quitting does not undo previous saves. New records include the current hostname; check the repository before confirming. To choose a different scope or manager, use the [audit CLI](../cli/reference.md#tidydots-audit). Reopen the review after external changes.
+
 ## Main screen
 
 The main screen displays a table view of all your applications and their entries. Each row shows:

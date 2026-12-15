@@ -161,6 +161,12 @@ For each config entry that matches the current OS and `when` conditions:
 3. In symlink mode, template files (`.tmpl` suffix) are rendered through the template engine. Rendered output is written to `.tmpl.rendered` and symlinked to the target path with the `.tmpl` suffix stripped. In `method: copy` entries, selected templates are rendered directly to real suffix-free target files and use the target as the current merge input.
 4. On re-render, a 3-way merge normally preserves independent manual edits made to the rendered file or copy-mode target. Overlapping or unsafe changes create a protected conflict artifact while the valid pure render is deployed. Ordinary copy files remain literal and overwrite target drift.
 
+For ordinary (non-template) `method: copy` files with `sudo: true`, `restore -n`
+compares readable targets as the current user, without invoking `sudo cmp`.
+A permission warning means the comparison is **unknown**, not that the target
+needs replacing. A real restore still performs the privileged comparison.
+This does not sandbox setup checks or change template preflight.
+
 !!! warning
     The `--force` flag deletes existing target files. Always preview with `-n` first to verify what will be removed.
 
@@ -389,6 +395,37 @@ tidydots status --actions --json
 # Resolve status for another repository and OS
 tidydots status --dir ~/dotfiles --os windows --json
 ```
+
+---
+
+## tidydots audit
+
+Compare **all explicitly installed Arch packages** with the applications selected for this host. The default commands are read-only: no installs, setup checks, removals or manifest changes. Normal repository selection applies (including `--public-only` and an isolated `--dir`); `--os` is not supported.
+
+```bash
+tidydots audit                       # summary
+tidydots audit packages              # unexplained and deferred, unmatched targets and warnings
+tidydots audit packages --all        # one row per explicit package
+tidydots audit packages --json       # complete report, including missing targets and warnings
+tidydots audit packages --tui -n     # review one decision as a preview
+```
+
+`--all`, `--json` and `--tui` are mutually exclusive and also work on `audit` directly. JSON includes `installed`, `explicit`, `counts`, `packages`, `missing` and `warnings`. Findings are not command failures. Treat output as private: it can reveal installed software, hostnames and private application names.
+
+### Record a decision
+
+```bash
+tidydots audit packages manage jq --owner public --manager pacman -n
+tidydots audit packages baseline linux --owner public --when '{{ eq .Distro "arch" }}' -n
+tidydots audit packages ignore local-tool --owner private --reason 'Local build' -n
+tidydots audit packages defer ripgrep --owner public --reason 'Check bootstrap' -n
+tidydots audit packages clear ripgrep --owner public -n
+```
+
+Remove `-n` only after review. Each command edits the chosen owner's `tidydots.yaml` using the workspace transaction mechanism. This can reformat YAML and discard comments. Review the Git diff; nothing is committed. **New entries default to the current OS, distro and exact hostname**, including in a public repository. Override with `--when` matching this machine. `--reason` is optional (the description for `manage`).
+
+- `manage` adds an ordinary application for an unexplained package, not an audit exception. It refuses duplicate application names. Native packages default to pacman, foreign packages to an available paru or yay. `--manager` selects an available Arch manager. Foreign means absent from current sync catalogs, **not** necessarily available in the AUR. Check the source before saving.
+- `baseline`, `ignore` and `defer` record [audit rules](../configuration/packages.md#package-audit-rules). Updating an active rule keeps its owner and scope. Omit `--reason` to keep the existing reason, or pass `--reason ''` to remove it. In the TUI, empty the reason field and confirm to remove it. `clear` removes the entire rule, not an application or installed software. Clear before switching owner, scope or moving to `manage`.
 
 ---
 

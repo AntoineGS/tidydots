@@ -236,7 +236,8 @@ The path can be a single .tmpl file or a directory containing .tmpl files.`,
 		RunE: runPreview,
 	}
 
-	rootCmd.AddCommand(initCmd, restoreCmd, backupCmd, listCmd, installCmd, listPkgsCmd, recoverCmd, statusCmd, previewCmd)
+	rootCmd.AddCommand(initCmd, restoreCmd, backupCmd, listCmd, installCmd, listPkgsCmd, recoverCmd, statusCmd, previewCmd,
+		newAuditCommand(openAuditSession, reviewPackages))
 
 	return rootCmd
 }
